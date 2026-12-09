@@ -643,6 +643,73 @@ body.opened .cursor-glow.on{opacity:1}
 .fx-confetti{position:fixed;inset:0;pointer-events:none;z-index:90}
 @media (pointer:coarse){.cursor-glow{display:none}}
 
+
+/* =========================================================
+   AJUSTES RESPONSIVE
+   ========================================================= */
+.envelope{width:min(470px,86vw,calc((100svh - 230px)*1.5))}
+@media (max-width:760px){
+  .gift-grid{gap:14px}
+  .gift{flex-direction:row;text-align:left}
+  .gift .g-art{width:108px;min-width:108px;height:auto;min-height:160px}
+  .gift .g-art svg{width:46px;height:46px}
+  .gift .g-art::after{inset:6px}
+  .gift .tag{top:12px;right:auto;left:12px;font-size:.46rem;letter-spacing:.16em;padding:5px 6px}
+  .gift .g-body{text-align:left;align-items:flex-start;padding:18px 16px 18px;gap:6px}
+  .gift h4{font-size:1.1rem}
+  .gift p{font-size:.94rem;flex:0}
+  .gift .price{font-size:1.2rem}
+  .gift .btn{margin-top:4px}
+  .fund-art{min-height:170px}
+  .fund-art .art-icon{width:110px}
+  .fund-body{padding:30px 24px 34px}
+  .chip{padding:9px 12px}
+  .countdown{gap:8px;margin-top:44px}
+  .countdown div{padding:16px 2px}
+  .countdown b{font-size:clamp(1.8rem,9vw,2.6rem)}
+  .countdown span{letter-spacing:.14em;font-size:.52rem}
+  .venue{padding:34px 22px}
+  .venue .actions .btn{flex:1 1 140px}
+  .sheet-head{padding:24px 52px 20px}
+  .sheet-head h3{font-size:1.5rem}
+  .sheet-body{padding:22px 18px 26px}
+  .pay-panel{padding:16px}
+  .pay-panel .qr{width:160px;height:160px}
+  .ok-ticket{padding:14px 14px}
+  .ok-ticket .row{flex-wrap:wrap}
+  .marquee{padding:16px 0}
+}
+@media (max-width:420px){
+  .env-top .eyebrow{letter-spacing:.26em;font-size:.6rem}
+  .env-hint{letter-spacing:.24em;font-size:.56rem}
+  .env-hint::before,.env-hint::after{width:16px}
+  .seal{width:clamp(62px,20vw,90px)}
+  .env-address{bottom:5%}
+  .env-address small{font-size:.44rem}
+  .env-address .guest{font-size:clamp(.82rem,4.2vw,1.15rem);padding:0 10%}
+  .section-title{font-size:clamp(2.1rem,11vw,2.7rem)}
+  .hero .date-line{gap:10px}
+  .hero .date-line span{letter-spacing:.2em}
+  .palette{gap:6px}
+  .swatch i{width:40px}
+  .swatch span{font-size:.5rem;letter-spacing:.08em}
+  .pay-tabs button{letter-spacing:.1em;font-size:.58rem}
+  .amount-row .chip{flex:1 1 calc(50% - 8px)}
+  .gift .g-art{width:92px;min-width:92px}
+  .music-btn{width:48px;height:48px}
+}
+@media (max-height:540px) and (orientation:landscape){
+  #envelope-screen{gap:12px}
+  .envelope{width:min(470px,calc((100svh - 120px)*1.5))}
+  .env-top .rule{display:none}
+  .env-top .eyebrow{font-size:.58rem}
+  .env-address{bottom:4%}
+  .env-address .guest{font-size:1.05rem}
+  nav.dots{display:none}
+  .hero{padding:80px 20px 110px}
+  .sheet{max-height:96vh}
+}
+
 @media (prefers-reduced-motion:reduce){
   .fx-dust,.cursor-glow,.spark,.burst,.fx-confetti{display:none!important}
   .section-title .w > span,.hero h1 > span{transform:none!important;opacity:1!important;animation:none!important}
@@ -1624,9 +1691,10 @@ goldDust(document.querySelector(".quote"), 35);
     env.style.setProperty("--ery", (nx*14).toFixed(2)+"deg"); env.style.setProperty("--erx", (-ny*10).toFixed(2)+"deg");
     env.style.setProperty("--emx", (50+nx*50)+"%"); env.style.setProperty("--emy", (50+ny*50)+"%");
   };
-  scr.addEventListener("pointermove", e => { if (env.classList.contains("open")) return; set(e.clientX/innerWidth*2-1, e.clientY/innerHeight*2-1); });
+  scr.addEventListener("pointermove", e => { if (env.classList.contains("open") || e.pointerType !== "mouse" || (!e.clientX && !e.clientY)) return; set(e.clientX/innerWidth*2-1, e.clientY/innerHeight*2-1); });
   scr.addEventListener("pointerleave", () => set(0,0));
-  addEventListener("deviceorientation", e => { if (env.classList.contains("open") || e.gamma == null) return; set(Math.max(-1,Math.min(1,e.gamma/30)), Math.max(-1,Math.min(1,(e.beta-45)/30))); });
+  let base = null;
+  addEventListener("deviceorientation", e => { if (env.classList.contains("open") || e.gamma == null || e.beta == null) return; if (!base) base = {b:e.beta, g:e.gamma}; set(Math.max(-1,Math.min(1,(e.gamma-base.g)/25)), Math.max(-1,Math.min(1,(e.beta-base.b)/25))); });
 })();
 
 /* estallido de chispas */
