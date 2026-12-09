@@ -412,6 +412,22 @@ body.opened .corner path{animation:draw 3.5s ease forwards .6s}
 .sheet .field{margin-bottom:0}
 .sheet .btn{width:100%}
 .sheet .fine{font-size:.9rem;font-style:italic;color:var(--ink-soft);text-align:center}
+.pay-ok{align-items:center;text-align:center}
+.sheet-body[hidden],.pay-ok[hidden]{display:none}
+.ok-mark{width:110px;height:110px;fill:none;stroke:var(--gold);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.ok-mark circle{stroke-dasharray:330;stroke-dashoffset:330;animation:okDraw .9s cubic-bezier(.6,0,.2,1) forwards}
+.ok-mark path{stroke:var(--navy);stroke-width:6;stroke-dasharray:80;stroke-dashoffset:80;animation:okDraw .5s ease-out .75s forwards}
+@keyframes okDraw{to{stroke-dashoffset:0}}
+.ok-title{font-family:var(--display);font-style:italic;font-weight:600;font-size:2rem;color:var(--navy);line-height:1.15}
+.ok-text{color:var(--ink-soft);font-style:italic;max-width:400px}
+.ok-ticket{align-self:stretch;background:#fff;border:1px solid var(--line);border-top:4px solid var(--gold);padding:18px 20px;text-align:left;position:relative}
+.ok-ticket::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:radial-gradient(circle at 6px 0,transparent 6px,#fff 6.5px) 0 0/12px 8px repeat-x}
+.ok-ticket .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.ok-ticket .row:last-child{border:none}
+.ok-ticket small{font-family:var(--sans);font-weight:500;font-size:.58rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold-dark);align-self:center}
+.ok-ticket b{font-weight:600;color:var(--navy);text-align:right}
+.ok-ticket .total b{font-family:var(--display);font-size:1.4rem}
+.ok-eyebrow{color:var(--gold-dark)}
 @media (max-width:760px){
   .fund{grid-template-columns:1fr}
   .fund-art{min-height:210px}
@@ -859,18 +875,27 @@ body.opened .cursor-glow.on{opacity:1}
       <div class="eyebrow" id="payEyebrow">Tu regalo</div>
       <h3 id="payTitle">Regalo</h3>
     </div>
-    <div class="sheet-body">
+    <div class="sheet-body" id="payForm">
       <div id="amountBox"></div>
       <div>
-        <span class="s-label">¿Cómo quieres hacerlo?</span>
+        <span class="s-label">¿Cómo deseas pagar?</span>
         <div class="pay-tabs" id="payTabs"></div>
       </div>
       <div class="pay-panel" id="payPanel"></div>
       <div class="field"><label for="gName">Tu nombre</label><input id="gName" type="text" autocomplete="name"></div>
       <div class="field"><label for="gMsg">Una dedicatoria (opcional)</label><textarea id="gMsg" rows="2"></textarea></div>
-      <button class="btn solid" type="button" id="payDone">Ya hice mi regalo · Avisar por WhatsApp</button>
+      <button class="btn solid" type="button" id="payDone">Confirmar mi pago</button>
       <div class="form-error" id="payError" role="alert"></div>
-      <p class="fine">Al avisarnos, registramos tu regalo y lo verás reflejado en la mesa.</p>
+      <p class="fine">Presiona este botón cuando hayas realizado el pago.</p>
+    </div>
+    <div class="sheet-body pay-ok" id="payOk" hidden>
+      <svg class="ok-mark" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><path d="M38 62 l15 15 l30 -34"/></svg>
+      <div class="eyebrow ok-eyebrow">Pago registrado</div>
+      <h4 class="ok-title" id="okTitle">¡Gracias!</h4>
+      <p class="ok-text" id="okText"></p>
+      <div class="ok-ticket" id="okTicket"></div>
+      <button class="btn solid" type="button" id="okWa">Avisar a los novios por WhatsApp</button>
+      <button class="btn" type="button" data-close>Volver a la invitación</button>
     </div>
   </div>
 </div>
@@ -1284,6 +1309,7 @@ function openGift(id, preset){
   renderPanel();
   document.getElementById("payError").textContent = "";
   if (guest && !document.getElementById("gName").value) document.getElementById("gName").value = guest;
+  showForm(); document.getElementById("gMsg").value = "";
   modal.classList.add("show"); document.body.style.overflow = "hidden";
 }
 function closeModal(){ modal.classList.remove("show"); document.body.style.overflow = ""; }
@@ -1294,16 +1320,36 @@ document.getElementById("payTabs").addEventListener("click", e => {
 document.addEventListener("click", e => { const b = e.target.closest("[data-gift]"); if (b && !b.disabled) openGift(b.dataset.gift, b.dataset.amount); });
 modal.addEventListener("click", e => { if (e.target === modal || e.target.closest("[data-close]")) closeModal(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && modal.classList.contains("show")) closeModal(); });
+let lastMsg = "";
+function showForm(){ document.getElementById("payForm").hidden = false; document.getElementById("payOk").hidden = true; }
 document.getElementById("payDone").addEventListener("click", () => {
   const name = document.getElementById("gName").value.trim(), err = document.getElementById("payError");
   if (!name){ err.textContent = "Cuéntanos tu nombre para poder agradecerte."; document.getElementById("gName").focus(); return; }
   if (!amount || amount < 1){ err.textContent = "Indica el monto de tu aporte."; return; }
   err.textContent = "";
   const via = (METHODS.find(m => m[0]===method)||[])[1];
-  let msg = `🎁 *Regalo para ${BODA.novia} & ${BODA.novio}*\n\n👤 ${name}\n✨ ${cur.titulo}\n💰 ${money(amount)}\n💳 ${via}`;
-  const ded = document.getElementById("gMsg").value.trim(); if (ded) msg += `\n\n💌 ${ded}`;
-  window.open(`https://wa.me/${BODA.whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
-  closeModal(); toast("¡Gracias por tu regalo!"); petals(24);
+  const ded = document.getElementById("gMsg").value.trim();
+  lastMsg = `🎁 *Regalo para ${BODA.novia} & ${BODA.novio}*\n\n👤 ${name}\n✨ ${cur.titulo}\n💰 ${money(amount)}\n💳 ${via}` + (ded ? `\n\n💌 ${ded}` : "");
+  // reflejar el regalo en la mesa (en este dispositivo)
+  if (cur.tipo === "fondo") cur.recaudado = (cur.recaudado||0) + amount; else cur.regalados = (cur.regalados||0) + 1;
+  renderGifts();
+  const now = new Date(), code = "R-" + now.getTime().toString(36).toUpperCase().slice(-6);
+  const fecha = now.toLocaleDateString("es-PE",{day:"2-digit",month:"long",year:"numeric"}) + " · " + now.toLocaleTimeString("es-PE",{hour:"2-digit",minute:"2-digit"});
+  document.getElementById("okTitle").textContent = `¡Gracias, ${name.split(" ")[0]}!`;
+  document.getElementById("okText").textContent = cur.tipo === "fondo"
+    ? `Tu aporte nos acerca a "${cur.titulo}". ${BODA.novia} y ${BODA.novio} lo recibirán con mucho cariño.`
+    : `Regalaste "${cur.titulo}". ${BODA.novia} y ${BODA.novio} lo recibirán con mucho cariño.`;
+  const row = (l,v,c="") => `<div class="row ${c}"><small>${l}</small><b>${esc(v)}</b></div>`;
+  document.getElementById("okTicket").innerHTML =
+    row("Regalo", cur.titulo) + row("Medio de pago", via) + row("Fecha", fecha) + row("Código", code) + row("Monto", money(amount), "total");
+  document.getElementById("payForm").hidden = true; document.getElementById("payOk").hidden = false;
+  document.getElementById("payEyebrow").textContent = "Regalo registrado";
+  modal.querySelector(".sheet").scrollTop = 0;
+  petals(24);
+});
+document.getElementById("okWa").addEventListener("click", () => {
+  window.open(`https://wa.me/${BODA.whatsapp}?text=${encodeURIComponent(lastMsg)}`, "_blank", "noopener");
+  closeModal(); toast("¡Gracias por tu regalo!");
 });
 
 document.getElementById("gallery").innerHTML = BODA.galeria.map((g,i) => `<figure>${photoOrPh(g, "Foto " + (i+1))}</figure>`).join("");
